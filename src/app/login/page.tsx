@@ -3,7 +3,6 @@
 import { useState, FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { signIn } from "next-auth/react";
-import Link from "next/link";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -37,18 +36,21 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="flex flex-1 items-center justify-center px-4">
-      <div className="w-full max-w-sm space-y-6">
+    <div className="flex flex-1 items-center justify-center px-4 min-h-screen bg-[#faf3ea]">
+      <div className="w-full max-w-sm space-y-6 rounded-2xl border border-stone-200 bg-white/70 shadow-sm p-8">
         <div className="text-center">
-          <h1 className="text-2xl font-semibold">Masuk</h1>
-          <p className="text-sm text-gray-500 mt-1">
+          <p className="text-xs font-semibold tracking-widest text-amber-700 uppercase">
+            Dailist
+          </p>
+          <h1 className="font-serif text-3xl text-stone-800 mt-1">Masuk</h1>
+          <p className="text-sm text-stone-500 mt-1">
             Masuk ke akun kamu untuk melihat to-do list
           </p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label htmlFor="email" className="block text-sm font-medium mb-1">
+            <label htmlFor="email" className="block text-sm font-medium text-stone-600 mb-1">
               Email
             </label>
             <input
@@ -57,14 +59,14 @@ export default function LoginPage() {
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-black"
+              className="w-full rounded-lg border border-stone-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-300"
             />
           </div>
 
           <div>
             <label
               htmlFor="password"
-              className="block text-sm font-medium mb-1"
+              className="block text-sm font-medium text-stone-600 mb-1"
             >
               Password
             </label>
@@ -74,7 +76,7 @@ export default function LoginPage() {
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-black"
+              className="w-full rounded-lg border border-stone-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-300"
             />
           </div>
 
@@ -83,17 +85,14 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={isSubmitting}
-            className="w-full rounded-md bg-black text-white py-2 text-sm font-medium disabled:opacity-50"
+            className="w-full rounded-lg bg-amber-700 text-white py-2 text-sm font-medium hover:bg-amber-800 disabled:opacity-50"
           >
             {isSubmitting ? "Memproses..." : "Masuk"}
           </button>
         </form>
 
-        <p className="text-center text-sm text-gray-500">
-          Belum punya akun?{" "}
-          <Link href="/register" className="font-medium text-black underline">
-            Daftar
-          </Link>
+        <p className="text-center text-xs text-stone-400">
+          Belum punya akun? Hubungi admin untuk dibuatkan akun.
         </p>
       </div>
     </div>

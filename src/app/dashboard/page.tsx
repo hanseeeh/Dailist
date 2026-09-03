@@ -1,8 +1,6 @@
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
-import { prisma } from "@/lib/prisma";
-import type { Todo } from "@/generated/prisma/client";
-import { TodoList } from "./TodoList";
+import { WeeklyBoard } from "./WeeklyBoard";
 import { SignOutButton } from "./SignOutButton";
 
 export default async function DashboardPage() {
@@ -11,31 +9,35 @@ export default async function DashboardPage() {
     redirect("/login");
   }
 
-  const todos = await prisma.todo.findMany({
-    where: { userId: session.user.id },
-    orderBy: { createdAt: "desc" },
-  });
-
   return (
-    <div className="flex-1 px-4 py-10">
-      <div className="mx-auto max-w-lg space-y-6">
-        <div className="flex items-center justify-between">
+    <div className="min-h-screen bg-[#faf3ea]">
+      <div className="mx-auto max-w-6xl px-4 py-8 space-y-6">
+        <div className="flex items-start justify-between">
           <div>
-            <h1 className="text-2xl font-semibold">To-Do List</h1>
-            <p className="text-sm text-gray-500">
+            <p className="text-xs font-semibold tracking-widest text-amber-700 uppercase">
+              Dailist
+            </p>
+            <h1 className="font-serif text-3xl sm:text-4xl text-stone-800 mt-1">
+              Weekly To-Do List
+            </h1>
+            <p className="text-sm text-stone-500 mt-1">
               Halo, {session.user.name ?? session.user.email}
             </p>
           </div>
-          <SignOutButton />
+          <div className="flex items-center gap-4">
+            {session.user.role === "ADMIN" && (
+              <a
+                href="/admin"
+                className="text-sm font-medium text-stone-500 hover:text-stone-800 underline"
+              >
+                Kelola Akun
+              </a>
+            )}
+            <SignOutButton />
+          </div>
         </div>
 
-        <TodoList
-          initialTodos={todos.map((todo: Todo) => ({
-            id: todo.id,
-            title: todo.title,
-            done: todo.done,
-          }))}
-        />
+        <WeeklyBoard />
       </div>
     </div>
   );

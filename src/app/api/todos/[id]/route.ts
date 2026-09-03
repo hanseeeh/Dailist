@@ -6,6 +6,8 @@ import { prisma } from "@/lib/prisma";
 const updateTodoSchema = z.object({
   title: z.string().min(1).max(200).optional(),
   done: z.boolean().optional(),
+  priority: z.enum(["LOW", "MEDIUM", "HIGH"]).optional(),
+  date: z.coerce.date().optional(),
 });
 
 async function getOwnedTodo(id: string, userId: string) {

@@ -1,4 +1,4 @@
-# TE To-Do List
+# Dailist
 
 Aplikasi to-do list multi-user: setiap akun punya daftar to-do sendiri. Dibangun sebagai satu aplikasi full-stack Next.js (frontend + backend jadi satu).
 
