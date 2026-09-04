@@ -8,8 +8,9 @@ export default auth((req) => {
   const isLoggedIn = !!req.auth;
   const isOnDashboard = req.nextUrl.pathname.startsWith("/dashboard");
   const isOnAdmin = req.nextUrl.pathname.startsWith("/admin");
+  const isOnProfile = req.nextUrl.pathname.startsWith("/profile");
 
-  if ((isOnDashboard || isOnAdmin) && !isLoggedIn) {
+  if ((isOnDashboard || isOnAdmin || isOnProfile) && !isLoggedIn) {
     return NextResponse.redirect(new URL("/login", req.nextUrl));
   }
 
@@ -19,5 +20,5 @@ export default auth((req) => {
 });
 
 export const config = {
-  matcher: ["/dashboard/:path*", "/admin/:path*"],
+  matcher: ["/dashboard/:path*", "/admin/:path*", "/profile/:path*"],
 };

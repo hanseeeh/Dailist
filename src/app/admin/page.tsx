@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { CreateUserForm } from "./CreateUserForm";
+import { UserManagementTable } from "./UserManagementTable";
 
 export default async function AdminPage() {
   const session = await auth();
@@ -37,36 +38,15 @@ export default async function AdminPage() {
 
         <CreateUserForm />
 
-        <div className="rounded-2xl border border-stone-200 bg-white/70 shadow-sm overflow-hidden">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="bg-stone-100 text-left text-stone-500">
-                <th className="px-4 py-3 font-medium">Nama</th>
-                <th className="px-4 py-3 font-medium">Email</th>
-                <th className="px-4 py-3 font-medium">Role</th>
-              </tr>
-            </thead>
-            <tbody>
-              {users.map((user) => (
-                <tr key={user.id} className="border-t border-stone-100">
-                  <td className="px-4 py-3 text-stone-700">{user.name}</td>
-                  <td className="px-4 py-3 text-stone-500">{user.email}</td>
-                  <td className="px-4 py-3">
-                    <span
-                      className={`rounded-full px-2 py-0.5 text-xs font-medium ${
-                        user.role === "ADMIN"
-                          ? "bg-amber-100 text-amber-700"
-                          : "bg-emerald-100 text-emerald-700"
-                      }`}
-                    >
-                      {user.role}
-                    </span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <UserManagementTable
+          initialUsers={users.map(({ id, name, email, role }) => ({
+            id,
+            name,
+            email,
+            role,
+          }))}
+          currentUserId={session.user.id}
+        />
       </div>
     </div>
   );
