@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState, FormEvent } from "react";
 import {
   addDays,
+  addMonths,
   dayLabel,
   formatWeekRange,
   isSameDay,
@@ -13,6 +14,7 @@ import {
   startOfWeek,
   toDateInputValue,
 } from "@/lib/date";
+import { DatePickerField } from "./DatePickerField";
 
 type Priority = "LOW" | "MEDIUM" | "HIGH";
 
@@ -168,24 +170,36 @@ export function WeeklyBoard() {
           ))}
         </div>
 
+        <DatePickerField
+          value={toDateInputValue(anchorDate)}
+          onChange={(v) => {
+            if (v) setAnchorDate(startOfDay(new Date(v)));
+          }}
+          trigger={
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-stone-200 bg-white/70 text-stone-500 hover:text-stone-800 hover:border-amber-300 transition">
+              📅
+            </span>
+          }
+        />
+
         <div className="flex items-center gap-2">
           <button
-            onClick={() => setAnchorDate((d) => addDays(d, viewMode === "week" ? -7 : -30))}
+            onClick={() =>
+              setAnchorDate((d) =>
+                viewMode === "week" ? addDays(d, -7) : addMonths(d, -1)
+              )
+            }
             className="h-8 w-8 rounded-lg border border-stone-200 bg-white/70 text-stone-500 hover:text-stone-800"
             aria-label="Sebelumnya"
           >
             ‹
           </button>
-          <input
-            type="date"
-            value={toDateInputValue(anchorDate)}
-            onChange={(e) => {
-              if (e.target.value) setAnchorDate(startOfDay(new Date(e.target.value)));
-            }}
-            className="rounded-lg border border-stone-200 bg-white/70 px-2 py-1.5 text-sm text-stone-600"
-          />
           <button
-            onClick={() => setAnchorDate((d) => addDays(d, viewMode === "week" ? 7 : 30))}
+            onClick={() =>
+              setAnchorDate((d) =>
+                viewMode === "week" ? addDays(d, 7) : addMonths(d, 1)
+              )
+            }
             className="h-8 w-8 rounded-lg border border-stone-200 bg-white/70 text-stone-500 hover:text-stone-800"
             aria-label="Berikutnya"
           >
@@ -226,8 +240,11 @@ export function WeeklyBoard() {
           onDelete={deleteTodo}
         />
       ) : (
-        <MonthGroups
+        <MonthDayList
+          monthStart={range.start}
+          monthEnd={range.end}
           todos={todos}
+          palette={palette}
           onAdd={addTodo}
           onToggle={toggleDone}
           onDelete={deleteTodo}
@@ -253,146 +270,125 @@ function WeekChecklist({
   onDelete: (id: string) => void;
 }) {
   const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
-  const today = new Date();
 
   return (
     <div className="flex flex-col gap-4">
-      {days.map((day, index) => {
-        const dayTodos = todos.filter((t) => isSameDay(new Date(t.date), day));
-        const doneCount = dayTodos.filter((t) => t.done).length;
-        const total = dayTodos.length;
-        const progress = total === 0 ? 0 : Math.round((doneCount / total) * 100);
-        const isToday = isSameDay(day, today);
-
-        return (
-          <div
-            key={day.toISOString()}
-            className="rounded-2xl border border-stone-200 bg-white/70 shadow-sm overflow-hidden"
-          >
-            <div
-              className={`px-5 py-4 ${palette[index % palette.length]} flex items-center justify-between gap-3`}
-            >
-              <div className="flex items-center gap-2.5">
-                <p className="text-base font-semibold">{dayLabel(day)}</p>
-                <p className="text-sm opacity-70">
-                  {day.getDate()} {monthLabel(day)}
-                </p>
-                {isToday && (
-                  <span className="text-xs font-bold uppercase bg-rose-600 text-white rounded-full px-2.5 py-1 shadow-sm">
-                    Today
-                  </span>
-                )}
-              </div>
-
-              <div className="flex items-center gap-2 w-40">
-                <div className="h-2 flex-1 rounded-full bg-white/50 overflow-hidden">
-                  <div
-                    className="h-full rounded-full bg-stone-800"
-                    style={{ width: `${progress}%` }}
-                  />
-                </div>
-                <p className="text-sm opacity-70 shrink-0">
-                  {doneCount}/{total}
-                </p>
-              </div>
-            </div>
-
-            <div className="p-4">
-              <div className="flex flex-col gap-1">
-                {dayTodos.map((todo) => (
-                  <TodoRow
-                    key={todo.id}
-                    todo={todo}
-                    onToggle={onToggle}
-                    onDelete={onDelete}
-                  />
-                ))}
-                <AddTaskInput onSubmit={(title) => onAdd(day, title)} />
-              </div>
-            </div>
-          </div>
-        );
-      })}
+      {days.map((day, index) => (
+        <DayCard
+          key={day.toISOString()}
+          day={day}
+          todos={todos.filter((t) => isSameDay(new Date(t.date), day))}
+          colorClass={palette[index % palette.length]}
+          onAdd={onAdd}
+          onToggle={onToggle}
+          onDelete={onDelete}
+        />
+      ))}
     </div>
   );
 }
 
-function MonthGroups({
+function MonthDayList({
+  monthStart,
+  monthEnd,
   todos,
+  palette,
   onAdd,
   onToggle,
   onDelete,
 }: {
+  monthStart: Date;
+  monthEnd: Date;
   todos: Todo[];
+  palette: string[];
   onAdd: (date: Date, title: string) => void;
   onToggle: (todo: Todo) => void;
   onDelete: (id: string) => void;
 }) {
-  const groups = useMemo(() => {
-    const map = new Map<string, { date: Date; items: Todo[] }>();
-    for (const todo of todos) {
-      const d = startOfDay(new Date(todo.date));
-      const key = d.toISOString();
-      if (!map.has(key)) map.set(key, { date: d, items: [] });
-      map.get(key)!.items.push(todo);
-    }
-    return Array.from(map.values()).sort(
-      (a, b) => a.date.getTime() - b.date.getTime()
-    );
-  }, [todos]);
-
-  if (groups.length === 0) {
-    return (
-      <EmptyMonthState onAdd={onAdd} />
-    );
-  }
+  const dayCount =
+    Math.round((startOfDay(monthEnd).getTime() - monthStart.getTime()) / 86400000) + 1;
+  const days = Array.from({ length: dayCount }, (_, i) => addDays(monthStart, i));
 
   return (
-    <div className="space-y-3">
-      {groups.map((group) => {
-        const doneCount = group.items.filter((t) => t.done).length;
-        return (
-          <div
-            key={group.date.toISOString()}
-            className="rounded-2xl border border-stone-200 bg-white/70 shadow-sm p-4"
-          >
-            <div className="flex items-center justify-between mb-2">
-              <p className="text-sm font-semibold text-stone-700">
-                {dayLabel(group.date)}, {group.date.getDate()} {monthLabel(group.date)}
-              </p>
-              <p className="text-xs text-stone-400">
-                {doneCount}/{group.items.length}
-              </p>
-            </div>
-            <div className="space-y-1.5">
-              {group.items.map((todo) => (
-                <TodoRow
-                  key={todo.id}
-                  todo={todo}
-                  onToggle={onToggle}
-                  onDelete={onDelete}
-                />
-              ))}
-              <AddTaskInput onSubmit={(title) => onAdd(group.date, title)} />
-            </div>
-          </div>
-        );
-      })}
+    <div className="flex flex-col gap-4">
+      {days.map((day, index) => (
+        <DayCard
+          key={day.toISOString()}
+          day={day}
+          todos={todos.filter((t) => isSameDay(new Date(t.date), day))}
+          colorClass={palette[index % palette.length]}
+          onAdd={onAdd}
+          onToggle={onToggle}
+          onDelete={onDelete}
+        />
+      ))}
     </div>
   );
 }
 
-function EmptyMonthState({
+function DayCard({
+  day,
+  todos,
+  colorClass,
   onAdd,
+  onToggle,
+  onDelete,
 }: {
+  day: Date;
+  todos: Todo[];
+  colorClass: string;
   onAdd: (date: Date, title: string) => void;
+  onToggle: (todo: Todo) => void;
+  onDelete: (id: string) => void;
 }) {
+  const doneCount = todos.filter((t) => t.done).length;
+  const total = todos.length;
+  const progress = total === 0 ? 0 : Math.round((doneCount / total) * 100);
+  const isToday = isSameDay(day, new Date());
+
   return (
-    <div className="rounded-2xl border border-stone-200 bg-white/70 shadow-sm p-4">
-      <p className="text-sm text-stone-500 mb-2">
-        Belum ada to-do bulan ini. Tambahkan untuk hari ini:
-      </p>
-      <AddTaskInput onSubmit={(title) => onAdd(new Date(), title)} />
+    <div className="rounded-2xl border border-stone-200 bg-white/70 shadow-sm overflow-hidden">
+      <div
+        className={`px-5 py-4 ${colorClass} flex items-center justify-between gap-3`}
+      >
+        <div className="flex items-center gap-2.5">
+          <p className="text-base font-semibold">{dayLabel(day)}</p>
+          <p className="text-sm opacity-70">
+            {day.getDate()} {monthLabel(day)}
+          </p>
+          {isToday && (
+            <span className="text-xs font-bold uppercase bg-rose-600 text-white rounded-full px-2.5 py-1 shadow-sm">
+              Today
+            </span>
+          )}
+        </div>
+
+        <div className="flex items-center gap-2 w-40">
+          <div className="h-2 flex-1 rounded-full bg-white/50 overflow-hidden">
+            <div
+              className="h-full rounded-full bg-stone-800"
+              style={{ width: `${progress}%` }}
+            />
+          </div>
+          <p className="text-sm opacity-70 shrink-0">
+            {doneCount}/{total}
+          </p>
+        </div>
+      </div>
+
+      <div className="p-4">
+        <div className="flex flex-col gap-1">
+          {todos.map((todo) => (
+            <TodoRow
+              key={todo.id}
+              todo={todo}
+              onToggle={onToggle}
+              onDelete={onDelete}
+            />
+          ))}
+          <AddTaskInput onSubmit={(title) => onAdd(day, title)} />
+        </div>
+      </div>
     </div>
   );
 }

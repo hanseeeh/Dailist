@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, ReactNode } from "react";
 import {
   addDays,
   dayLabel,
@@ -28,6 +28,7 @@ export function DatePickerField({
   className = "text-sm",
   emptyClassName = "text-stone-400",
   filledClassName = "text-stone-700",
+  trigger,
 }: {
   value: string;
   onChange: (value: string) => void;
@@ -36,6 +37,7 @@ export function DatePickerField({
   className?: string;
   emptyClassName?: string;
   filledClassName?: string;
+  trigger?: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   const selected = parseValue(value);
@@ -70,13 +72,18 @@ export function DatePickerField({
       <button
         type="button"
         onClick={() => (open ? setOpen(false) : openPicker())}
-        className={`hover:opacity-80 transition ${className} ${
-          value ? filledClassName : emptyClassName
-        }`}
+        className={
+          trigger
+            ? undefined
+            : `hover:opacity-80 transition ${className} ${
+                value ? filledClassName : emptyClassName
+              }`
+        }
       >
-        {selected
-          ? `${selected.getDate()} ${monthLabel(selected)} ${selected.getFullYear()}`
-          : placeholder}
+        {trigger ??
+          (selected
+            ? `${selected.getDate()} ${monthLabel(selected)} ${selected.getFullYear()}`
+            : placeholder)}
       </button>
 
       {open && (
