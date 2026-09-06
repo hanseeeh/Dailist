@@ -88,13 +88,19 @@ export function WeeklyBoard() {
     return { start: startOfMonth(anchorDate), end: endOfMonth(anchorDate) };
   }, [viewMode, anchorDate]);
 
+  const fetchRange = useMemo(() => {
+    if (viewMode === "week") return range;
+    const gridStart = startOfWeek(range.start);
+    return { start: gridStart, end: addDays(gridStart, 41) };
+  }, [viewMode, range]);
+
   useEffect(() => {
     let cancelled = false;
 
     async function load() {
       setIsLoading(true);
       const res = await fetch(
-        `/api/todos?start=${range.start.toISOString()}&end=${range.end.toISOString()}`
+        `/api/todos?start=${fetchRange.start.toISOString()}&end=${fetchRange.end.toISOString()}`
       );
       const data = await res.json();
       if (!cancelled) {
@@ -107,7 +113,7 @@ export function WeeklyBoard() {
     return () => {
       cancelled = true;
     };
-  }, [range]);
+  }, [fetchRange]);
 
   async function addTodo(date: Date, title: string) {
     const trimmed = title.trim();
@@ -170,18 +176,6 @@ export function WeeklyBoard() {
           ))}
         </div>
 
-        <DatePickerField
-          value={toDateInputValue(anchorDate)}
-          onChange={(v) => {
-            if (v) setAnchorDate(startOfDay(new Date(v)));
-          }}
-          trigger={
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-stone-200 bg-white/70 text-stone-500 hover:text-stone-800 hover:border-amber-300 transition">
-              📅
-            </span>
-          }
-        />
-
         <div className="flex items-center gap-2">
           <button
             onClick={() =>
@@ -194,6 +188,21 @@ export function WeeklyBoard() {
           >
             ‹
           </button>
+
+          <DatePickerField
+            value={toDateInputValue(anchorDate)}
+            onChange={(v) => {
+              if (v) setAnchorDate(startOfDay(new Date(v)));
+            }}
+            trigger={
+              <span className="px-2 text-sm font-medium text-stone-700 hover:text-amber-700 transition whitespace-nowrap">
+                {viewMode === "week"
+                  ? formatWeekRange(range.start)
+                  : `${monthLabel(anchorDate)} ${anchorDate.getFullYear()}`}
+              </span>
+            }
+          />
+
           <button
             onClick={() =>
               setAnchorDate((d) =>
@@ -222,12 +231,6 @@ export function WeeklyBoard() {
         </div>
       </div>
 
-      <p className="text-sm text-stone-500">
-        {viewMode === "week"
-          ? `Minggu ${formatWeekRange(range.start)}`
-          : `${monthLabel(anchorDate)} ${anchorDate.getFullYear()}`}
-      </p>
-
       {isLoading ? (
         <p className="text-sm text-stone-400 py-10 text-center">Memuat...</p>
       ) : viewMode === "week" ? (
@@ -240,11 +243,9 @@ export function WeeklyBoard() {
           onDelete={deleteTodo}
         />
       ) : (
-        <MonthDayList
+        <MonthCalendarGrid
           monthStart={range.start}
-          monthEnd={range.end}
           todos={todos}
-          palette={palette}
           onAdd={addTodo}
           onToggle={toggleDone}
           onDelete={deleteTodo}
@@ -288,40 +289,129 @@ function WeekChecklist({
   );
 }
 
-function MonthDayList({
+const WEEKDAY_HEADERS = ["SEN", "SEL", "RAB", "KAM", "JUM", "SAB", "MIN"];
+
+function MonthCalendarGrid({
   monthStart,
-  monthEnd,
   todos,
-  palette,
   onAdd,
   onToggle,
   onDelete,
 }: {
   monthStart: Date;
-  monthEnd: Date;
   todos: Todo[];
-  palette: string[];
   onAdd: (date: Date, title: string) => void;
   onToggle: (todo: Todo) => void;
   onDelete: (id: string) => void;
 }) {
-  const dayCount =
-    Math.round((startOfDay(monthEnd).getTime() - monthStart.getTime()) / 86400000) + 1;
-  const days = Array.from({ length: dayCount }, (_, i) => addDays(monthStart, i));
+  const gridStart = startOfWeek(monthStart);
+  const monthEnd = endOfMonth(monthStart);
+  const days = Array.from({ length: 42 }, (_, i) => addDays(gridStart, i));
+  const today = new Date();
+  const [addingKey, setAddingKey] = useState<string | null>(null);
 
   return (
-    <div className="flex flex-col gap-4">
-      {days.map((day, index) => (
-        <DayCard
-          key={day.toISOString()}
-          day={day}
-          todos={todos.filter((t) => isSameDay(new Date(t.date), day))}
-          colorClass={palette[index % palette.length]}
-          onAdd={onAdd}
-          onToggle={onToggle}
-          onDelete={onDelete}
-        />
-      ))}
+    <div className="rounded-2xl border border-stone-200 bg-white shadow-sm overflow-hidden">
+      <div className="grid grid-cols-7 border-b border-stone-200 bg-stone-50">
+        {WEEKDAY_HEADERS.map((label) => (
+          <div
+            key={label}
+            className="px-3 py-3 text-center text-sm font-semibold text-stone-500 tracking-wide"
+          >
+            {label}
+          </div>
+        ))}
+      </div>
+
+      <div className="grid grid-cols-7">
+        {days.map((day) => {
+          const key = day.toISOString();
+          const inMonth = day >= monthStart && day <= monthEnd;
+          const dayTodos = todos.filter((t) => isSameDay(new Date(t.date), day));
+          const isToday = isSameDay(day, today);
+          const isAdding = addingKey === key;
+          const visible = dayTodos.slice(0, 4);
+          const overflow = dayTodos.length - visible.length;
+
+          return (
+            <div
+              key={key}
+              className={`min-h-[170px] border-b border-r border-stone-100 p-2.5 flex flex-col gap-2 ${
+                inMonth ? "bg-white" : "bg-stone-50/60"
+              }`}
+            >
+              <span
+                className={`text-sm font-semibold h-7 w-7 flex items-center justify-center rounded-full ${
+                  isToday
+                    ? "bg-rose-600 text-white"
+                    : inMonth
+                    ? "text-stone-700"
+                    : "text-stone-300"
+                }`}
+              >
+                {day.getDate()}
+              </span>
+
+              <div className="flex-1 flex flex-col gap-1 overflow-hidden">
+                {visible.map((todo) => (
+                  <div
+                    key={todo.id}
+                    className={`group relative flex items-center rounded-md px-2 py-1 text-sm leading-tight ${
+                      todo.done
+                        ? "bg-stone-100 text-stone-400 line-through"
+                        : "bg-sky-100 text-sky-800"
+                    }`}
+                  >
+                    <button
+                      onClick={() => onToggle(todo)}
+                      className="flex-1 min-w-0 text-left truncate"
+                    >
+                      {todo.title}
+                    </button>
+                    <button
+                      onClick={() => onDelete(todo.id)}
+                      className="hidden group-hover:block shrink-0 text-stone-400 hover:text-rose-500 pl-1"
+                      aria-label="Hapus"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                ))}
+                {overflow > 0 && (
+                  <span className="text-xs text-stone-400 px-2">
+                    +{overflow} lagi
+                  </span>
+                )}
+              </div>
+
+              {isAdding ? (
+                <input
+                  autoFocus
+                  type="text"
+                  onBlur={() => setAddingKey(null)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      const value = e.currentTarget.value.trim();
+                      if (value) onAdd(day, value);
+                      setAddingKey(null);
+                    }
+                    if (e.key === "Escape") setAddingKey(null);
+                  }}
+                  placeholder="Tambah..."
+                  className="w-full text-sm bg-stone-50 rounded-md px-2 py-1 border border-stone-200 focus:outline-none focus:ring-1 focus:ring-amber-300"
+                />
+              ) : (
+                <button
+                  onClick={() => setAddingKey(key)}
+                  className="text-xs text-stone-300 hover:text-stone-500 text-left px-1"
+                >
+                  + Tambah
+                </button>
+              )}
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }
