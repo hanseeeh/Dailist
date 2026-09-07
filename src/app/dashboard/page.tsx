@@ -29,7 +29,7 @@ export default async function DashboardPage() {
           />
         </div>
 
-        <ProjectsBoard />
+        <ProjectsBoard currentUserId={session.user.id} />
 
         <WeeklyBoard />
       </div>

@@ -4,7 +4,7 @@ import { useEffect, useState, FormEvent } from "react";
 import { ProjectBoardSection } from "./ProjectBoardSection";
 import { GroupMembersModal, Group } from "./GroupMembersModal";
 
-export function ProjectsBoard() {
+export function ProjectsBoard({ currentUserId }: { currentUserId: string }) {
   const [groups, setGroups] = useState<Group[]>([]);
   const [creating, setCreating] = useState(false);
   const [newGroupName, setNewGroupName] = useState("");
@@ -81,6 +81,7 @@ export function ProjectsBoard() {
           key={group.id}
           groupId={group.id}
           title={group.name}
+          currentUserId={currentUserId}
           headerExtra={
             <button
               type="button"
@@ -93,7 +94,11 @@ export function ProjectsBoard() {
         />
       ))}
 
-      <ProjectBoardSection groupId={null} title="Personal" />
+      <ProjectBoardSection
+        groupId={null}
+        title="Personal"
+        currentUserId={currentUserId}
+      />
 
       {managedGroup && (
         <GroupMembersModal

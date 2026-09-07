@@ -52,10 +52,12 @@ function formatDate(value: string | null) {
 export function ProjectBoardSection({
   groupId,
   title,
+  currentUserId,
   headerExtra,
 }: {
   groupId: string | null;
   title: string;
+  currentUserId: string;
   headerExtra?: ReactNode;
 }) {
   const [projects, setProjects] = useState<Project[]>([]);
@@ -232,6 +234,7 @@ export function ProjectBoardSection({
         resetKey={editingProject?.id ?? "none"}
         heading="Detail Project"
         projectId={editingProject?.id ?? null}
+        currentUserId={currentUserId}
         initialValue={editingValue}
         showDelete
         onClose={() => setEditingProject(null)}

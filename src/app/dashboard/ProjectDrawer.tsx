@@ -10,6 +10,7 @@ type Comment = {
   id: string;
   content: string;
   createdAt: string;
+  userId: string;
   user: { name: string | null; email: string };
 };
 
@@ -28,6 +29,7 @@ export function ProjectDrawer({
   resetKey,
   heading,
   projectId,
+  currentUserId,
   initialValue,
   showDelete,
   onClose,
@@ -38,6 +40,7 @@ export function ProjectDrawer({
   resetKey: string;
   heading: string;
   projectId: string | null;
+  currentUserId: string;
   initialValue: ProjectDrawerValue;
   showDelete: boolean;
   onClose: () => void;
@@ -49,6 +52,7 @@ export function ProjectDrawer({
   const [comments, setComments] = useState<Comment[]>([]);
   const [commentText, setCommentText] = useState("");
   const isResizing = useRef(false);
+  const deletingCommentIds = useRef<Set<string>>(new Set());
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -111,6 +115,22 @@ export function ProjectDrawer({
     const created = await res.json();
     setComments((prev) => [...prev, created]);
     setCommentText("");
+  }
+
+  async function deleteComment(commentId: string) {
+    if (!projectId || deletingCommentIds.current.has(commentId)) return;
+    deletingCommentIds.current.add(commentId);
+    const previous = comments;
+    setComments((prev) => prev.filter((c) => c.id !== commentId));
+    try {
+      const res = await fetch(
+        `/api/projects/${projectId}/comments/${commentId}`,
+        { method: "DELETE" }
+      );
+      if (!res.ok && res.status !== 404) setComments(previous);
+    } finally {
+      deletingCommentIds.current.delete(commentId);
+    }
   }
 
   function handleSubmit(e: FormEvent) {
@@ -229,7 +249,7 @@ export function ProjectDrawer({
                     comments.map((comment) => (
                       <div
                         key={comment.id}
-                        className="rounded-2xl rounded-tl-sm bg-white border border-stone-200 px-4 py-2.5 max-w-[85%]"
+                        className="group rounded-2xl rounded-tl-sm bg-white border border-stone-200 px-4 py-2.5 max-w-[85%]"
                       >
                         <div className="flex items-baseline gap-2">
                           <span className="text-sm font-semibold text-stone-700">
@@ -243,6 +263,16 @@ export function ProjectDrawer({
                               minute: "2-digit",
                             })}
                           </span>
+                          {comment.userId === currentUserId && (
+                            <button
+                              type="button"
+                              onClick={() => deleteComment(comment.id)}
+                              className="ml-auto opacity-0 group-hover:opacity-100 text-xs text-stone-300 hover:text-rose-500 transition"
+                              aria-label="Hapus comment"
+                            >
+                              ✕
+                            </button>
+                          )}
                         </div>
                         <p className="text-base text-stone-700 mt-0.5">
                           {comment.content}
