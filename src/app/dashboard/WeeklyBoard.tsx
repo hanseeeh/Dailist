@@ -26,6 +26,13 @@ type Todo = {
   date: string;
 };
 
+type Deadline = {
+  id: string;
+  title: string;
+  priority: Priority;
+  endDate: string;
+};
+
 type ViewMode = "week" | "month";
 
 const THEMES: Record<string, string[]> = {
@@ -66,6 +73,7 @@ export function WeeklyBoard() {
   const [viewMode, setViewMode] = useState<ViewMode>("week");
   const [anchorDate, setAnchorDate] = useState(() => startOfDay(new Date()));
   const [todos, setTodos] = useState<Todo[]>([]);
+  const [deadlines, setDeadlines] = useState<Deadline[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [theme, setTheme] = useState("warm");
 
@@ -99,13 +107,17 @@ export function WeeklyBoard() {
 
     async function load() {
       setIsLoading(true);
-      const res = await fetch(
-        `/api/todos?start=${fetchRange.start.toISOString()}&end=${fetchRange.end.toISOString()}`
-      );
-      const data = await res.json();
-      if (!cancelled) {
-        setTodos(data);
-        setIsLoading(false);
+      try {
+        const res = await fetch(
+          `/api/todos?start=${fetchRange.start.toISOString()}&end=${fetchRange.end.toISOString()}`
+        );
+        if (!res.ok) return;
+        const data = await res.json();
+        if (!cancelled) setTodos(data);
+      } catch {
+        return;
+      } finally {
+        if (!cancelled) setIsLoading(false);
       }
     }
 
@@ -114,6 +126,37 @@ export function WeeklyBoard() {
       cancelled = true;
     };
   }, [fetchRange]);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadDeadlines() {
+      try {
+        const groupsRes = await fetch("/api/groups");
+        const groups: { id: string }[] = groupsRes.ok ? await groupsRes.json() : [];
+        const urls = [
+          "/api/projects",
+          ...groups.map((g) => `/api/projects?groupId=${g.id}`),
+        ];
+        const results = await Promise.all(
+          urls.map((url) =>
+            fetch(url).then((res) => (res.ok ? res.json() : []))
+          )
+        );
+        const all: Deadline[] = results
+          .flat()
+          .filter((p: { endDate: string | null }) => p.endDate);
+        if (!cancelled) setDeadlines(all);
+      } catch {
+        return;
+      }
+    }
+
+    loadDeadlines();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   async function addTodo(date: Date, title: string) {
     const trimmed = title.trim();
@@ -157,7 +200,7 @@ export function WeeklyBoard() {
 
   return (
     <div className="space-y-5">
-      <h2 className="font-serif text-3xl text-stone-800">Weekly To-Do List</h2>
+      <h2 className="font-serif text-3xl text-stone-800">List Your To-Do Here!</h2>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="inline-flex rounded-lg border border-stone-200 bg-white/70 p-1 text-sm">
@@ -232,11 +275,16 @@ export function WeeklyBoard() {
       </div>
 
       {isLoading ? (
-        <p className="text-sm text-stone-400 py-10 text-center">Memuat...</p>
+        viewMode === "week" ? (
+          <WeekSkeleton />
+        ) : (
+          <MonthSkeleton />
+        )
       ) : viewMode === "week" ? (
         <WeekChecklist
           weekStart={range.start}
           todos={todos}
+          deadlines={deadlines}
           palette={palette}
           onAdd={addTodo}
           onToggle={toggleDone}
@@ -246,6 +294,7 @@ export function WeeklyBoard() {
         <MonthCalendarGrid
           monthStart={range.start}
           todos={todos}
+          deadlines={deadlines}
           onAdd={addTodo}
           onToggle={toggleDone}
           onDelete={deleteTodo}
@@ -255,9 +304,61 @@ export function WeeklyBoard() {
   );
 }
 
+function WeekSkeleton() {
+  return (
+    <div className="flex flex-col gap-4">
+      {Array.from({ length: 7 }, (_, i) => (
+        <div
+          key={i}
+          className="rounded-2xl border border-stone-200 bg-white/70 shadow-sm overflow-hidden animate-pulse"
+        >
+          <div className="px-5 py-4 bg-stone-100 flex items-center justify-between gap-3">
+            <div className="h-4 w-32 rounded bg-stone-200" />
+            <div className="h-2 w-40 rounded-full bg-stone-200" />
+          </div>
+          <div className="p-4 space-y-2">
+            <div className="h-6 rounded-lg bg-stone-100" />
+            <div className="h-6 rounded-lg bg-stone-100" />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function MonthSkeleton() {
+  const cells = Array.from({ length: 42 }, (_, i) => i);
+  return (
+    <div className="rounded-2xl border border-stone-200 bg-white shadow-sm overflow-hidden">
+      <div className="grid grid-cols-7 border-b border-stone-200 bg-stone-50">
+        {WEEKDAY_HEADERS.map((label) => (
+          <div
+            key={label}
+            className="px-3 py-3 text-center text-sm font-semibold text-stone-500 tracking-wide"
+          >
+            {label}
+          </div>
+        ))}
+      </div>
+      <div className="grid grid-cols-7">
+        {cells.map((i) => (
+          <div
+            key={i}
+            className="min-h-[170px] border-b border-r border-stone-100 p-2.5 space-y-2 animate-pulse"
+          >
+            <div className="h-7 w-7 rounded-full bg-stone-100" />
+            <div className="h-5 rounded-md bg-stone-100" />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function WeekChecklist({
   weekStart,
   todos,
+  deadlines,
   palette,
   onAdd,
   onToggle,
@@ -265,6 +366,7 @@ function WeekChecklist({
 }: {
   weekStart: Date;
   todos: Todo[];
+  deadlines: Deadline[];
   palette: string[];
   onAdd: (date: Date, title: string) => void;
   onToggle: (todo: Todo) => void;
@@ -279,6 +381,7 @@ function WeekChecklist({
           key={day.toISOString()}
           day={day}
           todos={todos.filter((t) => isSameDay(new Date(t.date), day))}
+          deadlines={deadlines.filter((d) => isSameDay(new Date(d.endDate), day))}
           colorClass={palette[index % palette.length]}
           onAdd={onAdd}
           onToggle={onToggle}
@@ -294,12 +397,14 @@ const WEEKDAY_HEADERS = ["SEN", "SEL", "RAB", "KAM", "JUM", "SAB", "MIN"];
 function MonthCalendarGrid({
   monthStart,
   todos,
+  deadlines,
   onAdd,
   onToggle,
   onDelete,
 }: {
   monthStart: Date;
   todos: Todo[];
+  deadlines: Deadline[];
   onAdd: (date: Date, title: string) => void;
   onToggle: (todo: Todo) => void;
   onDelete: (id: string) => void;
@@ -328,6 +433,9 @@ function MonthCalendarGrid({
           const key = day.toISOString();
           const inMonth = day >= monthStart && day <= monthEnd;
           const dayTodos = todos.filter((t) => isSameDay(new Date(t.date), day));
+          const dayDeadlines = deadlines.filter((d) =>
+            isSameDay(new Date(d.endDate), day)
+          );
           const isToday = isSameDay(day, today);
           const isAdding = addingKey === key;
           const visible = dayTodos.slice(0, 4);
@@ -353,6 +461,15 @@ function MonthCalendarGrid({
               </span>
 
               <div className="flex-1 flex flex-col gap-1 overflow-hidden">
+                {dayDeadlines.map((deadline) => (
+                  <div
+                    key={deadline.id}
+                    className="flex items-center gap-1 rounded-md bg-amber-100 px-2 py-1 text-sm leading-tight text-amber-800"
+                  >
+                    <span aria-hidden="true">🎯</span>
+                    <span className="min-w-0 truncate">{deadline.title}</span>
+                  </div>
+                ))}
                 {visible.map((todo) => (
                   <div
                     key={todo.id}
@@ -419,6 +536,7 @@ function MonthCalendarGrid({
 function DayCard({
   day,
   todos,
+  deadlines,
   colorClass,
   onAdd,
   onToggle,
@@ -426,6 +544,7 @@ function DayCard({
 }: {
   day: Date;
   todos: Todo[];
+  deadlines: Deadline[];
   colorClass: string;
   onAdd: (date: Date, title: string) => void;
   onToggle: (todo: Todo) => void;
@@ -468,6 +587,20 @@ function DayCard({
 
       <div className="p-4">
         <div className="flex flex-col gap-1">
+          {deadlines.map((deadline) => (
+            <div
+              key={deadline.id}
+              className="flex items-center gap-2 rounded-lg bg-amber-50 px-2 py-2.5"
+            >
+              <span aria-hidden="true">🎯</span>
+              <span className="flex-1 text-base text-amber-800 truncate">
+                {deadline.title}
+              </span>
+              <span className="text-xs font-medium text-amber-500 shrink-0">
+                Deadline
+              </span>
+            </div>
+          ))}
           {todos.map((todo) => (
             <TodoRow
               key={todo.id}

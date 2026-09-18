@@ -11,9 +11,13 @@ export function ProjectsBoard({ currentUserId }: { currentUserId: string }) {
   const [manageGroupId, setManageGroupId] = useState<string | null>(null);
 
   async function loadGroups() {
-    const res = await fetch("/api/groups");
-    if (!res.ok) return;
-    setGroups(await res.json());
+    try {
+      const res = await fetch("/api/groups");
+      if (!res.ok) return;
+      setGroups(await res.json());
+    } catch {
+      return;
+    }
   }
 
   useEffect(() => {

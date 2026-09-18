@@ -170,7 +170,7 @@ export function ProjectBoardSection({
       </div>
 
       {isLoading ? (
-        <p className="text-sm text-stone-400 py-6 text-center">Memuat...</p>
+        <ProjectBoardSkeleton />
       ) : (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
           {STATUSES.map((status) => {
@@ -248,6 +248,25 @@ export function ProjectBoardSection({
           }
         }}
       />
+    </div>
+  );
+}
+
+function ProjectBoardSkeleton() {
+  return (
+    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      {STATUSES.map((status) => (
+        <div
+          key={status}
+          className="rounded-2xl border border-stone-200 bg-white/50 p-3 space-y-2"
+        >
+          <div className="h-5 w-16 rounded-full bg-stone-200 animate-pulse" />
+          <div className="space-y-2">
+            <div className="h-20 rounded-xl border border-stone-200 bg-stone-100 animate-pulse" />
+            <div className="h-20 rounded-xl border border-stone-200 bg-stone-100 animate-pulse" />
+          </div>
+        </div>
+      ))}
     </div>
   );
 }

@@ -73,10 +73,14 @@ export function ProjectDrawer({
     }
     let cancelled = false;
     async function loadComments() {
-      const res = await fetch(`/api/projects/${projectId}/comments`);
-      if (!res.ok) return;
-      const data = await res.json();
-      if (!cancelled) setComments(data);
+      try {
+        const res = await fetch(`/api/projects/${projectId}/comments`);
+        if (!res.ok) return;
+        const data = await res.json();
+        if (!cancelled) setComments(data);
+      } catch {
+        return;
+      }
     }
     loadComments();
     return () => {
