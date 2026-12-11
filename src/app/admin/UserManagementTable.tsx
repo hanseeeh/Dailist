@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from "react";
+import { PasswordField } from "@/components/PasswordField";
 
 type Role = "ADMIN" | "USER";
 
@@ -19,53 +20,7 @@ export function UserManagementTable({
   currentUserId: string;
 }) {
   const [users, setUsers] = useState(initialUsers);
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [role, setRole] = useState<Role>("USER");
-  const [newPassword, setNewPassword] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-
-  function startEdit(user: User) {
-    setEditingId(user.id);
-    setName(user.name ?? "");
-    setEmail(user.email);
-    setRole(user.role);
-    setNewPassword("");
-    setError(null);
-  }
-
-  function cancelEdit() {
-    setEditingId(null);
-    setError(null);
-  }
-
-  async function saveEdit(id: string) {
-    setError(null);
-    setIsSubmitting(true);
-    try {
-      const res = await fetch(`/api/admin/users/${id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name,
-          email,
-          role,
-          ...(newPassword ? { password: newPassword } : {}),
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setError(data.error ?? "Terjadi kesalahan");
-        return;
-      }
-      setUsers((prev) => prev.map((u) => (u.id === id ? data : u)));
-      setEditingId(null);
-    } finally {
-      setIsSubmitting(false);
-    }
-  }
+  const [editingUser, setEditingUser] = useState<User | null>(null);
 
   async function handleDelete(id: string, email: string) {
     if (!window.confirm(`Hapus akun ${email}? Semua data miliknya juga akan terhapus.`)) {
@@ -89,101 +44,192 @@ export function UserManagementTable({
           </tr>
         </thead>
         <tbody>
-          {users.map((user) =>
-            editingId === user.id ? (
-              <tr key={user.id} className="border-t border-stone-100 bg-amber-50/40">
-                <td className="px-4 py-2">
-                  <input
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    className="w-full rounded-md border border-stone-200 bg-white px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-amber-300"
-                  />
-                </td>
-                <td className="px-4 py-2">
-                  <input
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    className="w-full rounded-md border border-stone-200 bg-white px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-amber-300"
-                  />
-                  <input
-                    type="password"
-                    value={newPassword}
-                    onChange={(e) => setNewPassword(e.target.value)}
-                    placeholder="Password baru (opsional)"
-                    minLength={8}
-                    className="mt-1 w-full rounded-md border border-stone-200 bg-white px-2 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-amber-300"
-                  />
-                </td>
-                <td className="px-4 py-2">
-                  <select
-                    value={role}
-                    onChange={(e) => setRole(e.target.value as Role)}
-                    className="rounded-md border border-stone-200 bg-white px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-amber-300"
+          {users.map((user) => (
+            <tr key={user.id} className="border-t border-stone-100">
+              <td className="px-4 py-3 text-stone-700">{user.name}</td>
+              <td className="px-4 py-3 text-stone-500">{user.email}</td>
+              <td className="px-4 py-3">
+                <span
+                  className={`rounded-full px-2 py-0.5 text-xs font-medium ${
+                    user.role === "ADMIN"
+                      ? "bg-amber-100 text-amber-700"
+                      : "bg-emerald-100 text-emerald-700"
+                  }`}
+                >
+                  {user.role}
+                </span>
+              </td>
+              <td className="px-4 py-3">
+                <div className="flex items-center justify-end gap-2">
+                  <button
+                    onClick={() => setEditingUser(user)}
+                    className="rounded-lg border border-stone-200 bg-white px-3 py-1.5 text-xs font-medium text-stone-600 hover:bg-stone-50"
                   >
-                    <option value="USER">USER</option>
-                    <option value="ADMIN">ADMIN</option>
-                  </select>
-                </td>
-                <td className="px-4 py-2">
-                  <div className="flex items-center justify-end gap-2">
+                    Edit
+                  </button>
+                  {user.id !== currentUserId && (
                     <button
-                      onClick={cancelEdit}
-                      className="text-xs text-stone-400 hover:text-stone-600"
+                      onClick={() => handleDelete(user.id, user.email)}
+                      className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-medium text-rose-600 hover:bg-rose-100"
                     >
-                      Batal
+                      Hapus
                     </button>
-                    <button
-                      onClick={() => saveEdit(user.id)}
-                      disabled={isSubmitting}
-                      className="rounded-md bg-amber-700 text-white px-2.5 py-1 text-xs font-medium hover:bg-amber-800 disabled:opacity-50"
-                    >
-                      Simpan
-                    </button>
-                  </div>
-                  {error && (
-                    <p className="text-right text-xs text-rose-600 mt-1">{error}</p>
                   )}
-                </td>
-              </tr>
-            ) : (
-              <tr key={user.id} className="border-t border-stone-100">
-                <td className="px-4 py-3 text-stone-700">{user.name}</td>
-                <td className="px-4 py-3 text-stone-500">{user.email}</td>
-                <td className="px-4 py-3">
-                  <span
-                    className={`rounded-full px-2 py-0.5 text-xs font-medium ${
-                      user.role === "ADMIN"
-                        ? "bg-amber-100 text-amber-700"
-                        : "bg-emerald-100 text-emerald-700"
-                    }`}
-                  >
-                    {user.role}
-                  </span>
-                </td>
-                <td className="px-4 py-3">
-                  <div className="flex items-center justify-end gap-3">
-                    <button
-                      onClick={() => startEdit(user)}
-                      className="text-xs text-stone-500 hover:text-stone-800 underline"
-                    >
-                      Edit
-                    </button>
-                    {user.id !== currentUserId && (
-                      <button
-                        onClick={() => handleDelete(user.id, user.email)}
-                        className="text-xs text-rose-500 hover:text-rose-700"
-                      >
-                        Hapus
-                      </button>
-                    )}
-                  </div>
-                </td>
-              </tr>
-            )
-          )}
+                </div>
+              </td>
+            </tr>
+          ))}
         </tbody>
       </table>
+
+      {editingUser && (
+        <EditUserModal
+          user={editingUser}
+          onClose={() => setEditingUser(null)}
+          onSaved={(updated) => {
+            setUsers((prev) => prev.map((u) => (u.id === updated.id ? updated : u)));
+            setEditingUser(null);
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+function EditUserModal({
+  user,
+  onClose,
+  onSaved,
+}: {
+  user: User;
+  onClose: () => void;
+  onSaved: (user: User) => void;
+}) {
+  const [name, setName] = useState(user.name ?? "");
+  const [email, setEmail] = useState(user.email);
+  const [role, setRole] = useState<Role>(user.role);
+  const [newPassword, setNewPassword] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  async function handleSave() {
+    setError(null);
+    setIsSubmitting(true);
+    try {
+      const res = await fetch(`/api/admin/users/${user.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name,
+          email,
+          role,
+          ...(newPassword ? { password: newPassword } : {}),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error ?? "Terjadi kesalahan");
+        return;
+      }
+      onSaved(data);
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 px-4"
+      onClick={onClose}
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-sm max-h-[90vh] overflow-y-auto rounded-2xl bg-white shadow-xl p-5 space-y-5"
+      >
+        <div className="flex items-center justify-between">
+          <h3 className="font-serif text-xl text-stone-800">Edit Akun</h3>
+          <button
+            type="button"
+            onClick={onClose}
+            className="text-stone-400 hover:text-stone-700"
+            aria-label="Tutup"
+          >
+            ✕
+          </button>
+        </div>
+
+        <div className="space-y-4">
+          <div>
+            <label className="block text-xs font-medium text-stone-500 mb-1">
+              Nama
+            </label>
+            <input
+              type="text"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              className="w-full rounded-lg border border-stone-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-300"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-stone-500 mb-1">
+              Email
+            </label>
+            <input
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className="w-full rounded-lg border border-stone-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-300"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-stone-500 mb-1">
+              Role
+            </label>
+            <select
+              value={role}
+              onChange={(e) => setRole(e.target.value as Role)}
+              className="w-full rounded-lg border border-stone-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-300"
+            >
+              <option value="USER">USER</option>
+              <option value="ADMIN">ADMIN</option>
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-stone-500 mb-1">
+              Password Baru
+            </label>
+            <PasswordField
+              value={newPassword}
+              onChange={setNewPassword}
+              placeholder="Kosongkan jika tidak ingin ganti password"
+              minLength={8}
+            />
+          </div>
+        </div>
+
+        {error && <p className="text-sm text-red-600">{error}</p>}
+
+        <div className="flex items-center justify-end gap-2">
+          <button
+            type="button"
+            onClick={onClose}
+            className="text-sm text-stone-400 hover:text-stone-600"
+          >
+            Batal
+          </button>
+          <button
+            type="button"
+            onClick={handleSave}
+            disabled={isSubmitting}
+            className="rounded-lg bg-amber-700 text-white px-4 py-2 text-sm font-medium hover:bg-amber-800 disabled:opacity-50"
+          >
+            {isSubmitting ? "Menyimpan..." : "Simpan Perubahan"}
+          </button>
+        </div>
+      </div>
     </div>
   );
 }

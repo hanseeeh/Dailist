@@ -60,6 +60,18 @@ const THEMES: Record<string, string[]> = {
     "bg-emerald-100 text-emerald-900",
     "bg-teal-100 text-teal-900",
   ],
+  sunset: [
+    "bg-red-100 text-red-900",
+    "bg-orange-100 text-orange-900",
+    "bg-amber-100 text-amber-900",
+    "bg-rose-100 text-rose-900",
+  ],
+  pastel: [
+    "bg-violet-100 text-violet-900",
+    "bg-sky-100 text-sky-900",
+    "bg-teal-100 text-teal-900",
+    "bg-pink-100 text-pink-900",
+  ],
 };
 
 const THEME_SWATCH: Record<string, string> = {
@@ -67,6 +79,8 @@ const THEME_SWATCH: Record<string, string> = {
   berry: "bg-gradient-to-br from-rose-200 to-purple-200",
   ocean: "bg-gradient-to-br from-sky-200 to-indigo-200",
   forest: "bg-gradient-to-br from-lime-200 to-teal-200",
+  sunset: "bg-gradient-to-br from-red-200 to-amber-200",
+  pastel: "bg-gradient-to-br from-violet-200 to-pink-200",
 };
 
 export function WeeklyBoard() {

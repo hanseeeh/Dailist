@@ -2,6 +2,7 @@
 
 import { useState, FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { PasswordField } from "@/components/PasswordField";
 
 export function CreateUserForm() {
   const router = useRouter();
@@ -79,13 +80,11 @@ export function CreateUserForm() {
           <label className="block text-xs font-medium text-stone-500 mb-1">
             Password
           </label>
-          <input
-            type="password"
-            required
-            minLength={8}
+          <PasswordField
             value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            className="w-full rounded-lg border border-stone-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-300"
+            onChange={setPassword}
+            minLength={8}
+            required
           />
         </div>
         <div>

@@ -20,7 +20,7 @@ export default async function AdminPage() {
 
   return (
     <div className="min-h-screen bg-[#faf3ea]">
-      <div className="mx-auto max-w-2xl px-4 py-10 space-y-8">
+      <div className="mx-auto max-w-[60rem] px-4 py-10 space-y-8">
         <div className="flex items-center justify-between">
           <div>
             <p className="text-xs font-semibold tracking-widest text-amber-700 uppercase">

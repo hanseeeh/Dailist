@@ -281,6 +281,7 @@ function ProjectCard({
   onDelete: (id: string) => void;
 }) {
   const deadline = formatDate(project.endDate);
+  const isCompleted = project.status === "COMPLETED";
 
   return (
     <div
@@ -290,10 +291,20 @@ function ProjectCard({
         e.dataTransfer.effectAllowed = "move";
       }}
       onClick={onOpen}
-      className="group cursor-pointer rounded-xl border border-stone-200 bg-white shadow-sm p-3 space-y-2 hover:border-amber-300 transition"
+      className={`group cursor-pointer rounded-xl border p-3 space-y-2 transition ${
+        isCompleted
+          ? "border-stone-200 bg-stone-100 opacity-70 hover:border-stone-300"
+          : "border-stone-200 bg-white shadow-sm hover:border-amber-300"
+      }`}
     >
       <div className="flex items-start justify-between gap-2">
-        <p className="text-sm font-semibold text-stone-800">{project.title}</p>
+        <p
+          className={`text-sm font-semibold ${
+            isCompleted ? "text-stone-500" : "text-stone-800"
+          }`}
+        >
+          {project.title}
+        </p>
         <button
           onClick={(e) => {
             e.stopPropagation();

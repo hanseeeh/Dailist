@@ -2,6 +2,7 @@
 
 import { useState, FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { PasswordField } from "@/components/PasswordField";
 
 export function EditProfileModal({
   name,
@@ -118,12 +119,10 @@ export function EditProfileModal({
               <label className="block text-xs font-medium text-stone-500 mb-1">
                 Password Saat Ini
               </label>
-              <input
-                type="password"
+              <PasswordField
                 value={currentPassword}
-                onChange={(e) => setCurrentPassword(e.target.value)}
+                onChange={setCurrentPassword}
                 placeholder="Kosongkan jika tidak ingin ganti password"
-                className="w-full rounded-lg border border-stone-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-300"
               />
             </div>
 
@@ -131,12 +130,10 @@ export function EditProfileModal({
               <label className="block text-xs font-medium text-stone-500 mb-1">
                 Password Baru
               </label>
-              <input
-                type="password"
-                minLength={8}
+              <PasswordField
                 value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-                className="w-full rounded-lg border border-stone-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-300"
+                onChange={setNewPassword}
+                minLength={8}
               />
             </div>
 
@@ -144,12 +141,10 @@ export function EditProfileModal({
               <label className="block text-xs font-medium text-stone-500 mb-1">
                 Konfirmasi Password Baru
               </label>
-              <input
-                type="password"
-                minLength={8}
+              <PasswordField
                 value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                className="w-full rounded-lg border border-stone-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-300"
+                onChange={setConfirmPassword}
+                minLength={8}
               />
             </div>
           </div>
